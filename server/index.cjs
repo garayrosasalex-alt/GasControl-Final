@@ -42,18 +42,37 @@ if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
 
 server.disable("x-powered-by");
 
-const directorioPublico = path.join(__dirname, "public");
+// Render utiliza un proxy inverso delante del servicio.
+if (process.env.RENDER === "true") {
+  server.set("trust proxy", 1);
+}
 
-fs.mkdirSync(directorioPublico, {
-  recursive: true,
+// CORS: permitir únicamente el frontend oficial y desarrollo local.
+const origenesPermitidos = new Set([
+  "https://gas-control-final.vercel.app",
+  ...(process.env.RENDER === "true" ? [] : [
+    "http://localhost:5173", "http://127.0.0.1:5173"
+  ]),
+]);
+
+server.use((req, res, next) => {
+  const origen = req.headers.origin;
+  res.vary("Origin");
+  res.setHeader("Cache-Control", "no-store");
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  if (origen && !origenesPermitidos.has(origen)) {
+    return res.status(403).json({ mensaje: "Origen no permitido" });
+  }
+  if (origen) {
+    res.setHeader("Access-Control-Allow-Origin", origen);
+    res.setHeader("Access-Control-Allow-Methods", "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS");
+    res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
+  }
+  if (req.method === "OPTIONS") return res.sendStatus(204);
+  next();
 });
 
-server.use(
-  jsonServer.defaults({
-    static: directorioPublico,
-  })
-);
-
+// No servir archivos estáticos ni habilitar method override.
 server.use(jsonServer.bodyParser);
 
 // ==========================================
@@ -219,17 +238,15 @@ server.use((req, res, next) => {
     req.method
   );
 
-  // Impedir relaciones que expongan usuarios
-  if (
-    Object.keys(req.query).some(
-      (clave) =>
-        clave.startsWith("_embed") ||
-        clave.startsWith("_expand")
-    )
-  ) {
-    return res.status(403).json({
-      mensaje: "Consulta no permitida",
-    });
+  // Bloquear parámetros especiales de JSON Server, incluido _dependent.
+  // El frontend solo necesita el filtro ventaId en GET /pagos.
+  const claves = Object.keys(req.query);
+  if (claves.some((clave) =>
+    !(esConsulta && coleccion === "pagos" && !id &&
+      clave === "ventaId" && typeof req.query[clave] === "string" &&
+      /^[0-9]+$/.test(req.query[clave]))
+  )) {
+    return res.status(403).json({ mensaje: "Consulta no permitida" });
   }
 
   // Validar métodos HTTP
