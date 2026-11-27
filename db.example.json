@@ -1,0 +1,28 @@
+
+{
+  "usuarios": [],
+  "clientes": [],
+  "productos": [
+    {
+      "id": 1,
+      "nombre": "Balón de gas 10 kg",
+      "precio": 50,
+      "stock": 30
+    },
+    {
+      "id": 2,
+      "nombre": "Balón de gas 15 kg",
+      "precio": 75,
+      "stock": 20
+    },
+    {
+      "id": 3,
+      "nombre": "Balón de gas 45 kg",
+      "precio": 210,
+      "stock": 10
+    }
+  ],
+  "ventas": [],
+  "pagos": [],
+  "envases": []
+}

@@ -1,0 +1,26 @@
+# Dependencias
+node_modules/
+
+# Compilación
+dist/
+
+# Variables de entorno privadas
+.env
+.env.*
+!.env.example
+
+# Seguridad del servidor
+.env.server
+.env.server.*
+
+# Base de datos privada
+db.json
+db.json.tmp
+
+# Archivos de respaldo
+backups/
+respaldos/
+*.bak
+
+# Archivos de registro
+*.log
